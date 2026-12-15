@@ -56,7 +56,7 @@ The EXAONE 4.0 technical report describes Spanish instruction data used in post-
 
 ### Official DACON evaluation
 
-DACON evaluated the submitted checkpoint end to end on **NVIDIA L4 (22.4 GiB VRAM)** using **vLLM 0.14.1** and **CUDA 12.8**. [DACON evaluation protocol](https://dacon.io/en/competitions/official/236673/overview/evaluation) · [Organizer FAQ](https://dacon.io/competitions/official/236673/talkboard/416308)
+DACON evaluated the submitted checkpoint end to end on **NVIDIA L4 (22.4 GiB VRAM, Ada Lovelace, SM 8.9, native FP8 Tensor Cores)** using **vLLM 0.14.1** and **CUDA 12.8**. [DACON evaluation protocol](https://dacon.io/en/competitions/official/236673/overview/evaluation) · [Organizer FAQ](https://dacon.io/competitions/official/236673/talkboard/416308)
 
 <details>
 <summary>Evaluation server and fixed serving settings</summary>
