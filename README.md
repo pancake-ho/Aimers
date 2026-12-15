@@ -6,13 +6,29 @@ The final pipeline applies static FP8 W8A8 post-training quantization (PTQ) to `
 
 ## Design Rationale & Ablation Summary
 
-Earlier experiments explored weight-only AutoRound quantization and LoRA/QLoRA adapter tuning followed by a merge and quantization step. The final design uses calibration as its only adaptation step and quantizes both weights and input activations in one PTQ pass. [Historical AutoRound and adapter pipeline](https://github.com/pancake-ho/Aimers/blob/4d1327cea6fbb6580318b13d42098aed9a0d95cd/model4/build_submission_from_adapter.py)
+- **AutoRound.** Several weight-only exports completed evaluation. Other AutoRound-based exports failed during vLLM configuration validation or engine initialization. Export compatibility with the competition evaluator was a deciding factor. [Historical AutoRound and adapter pipeline](https://github.com/pancake-ho/Aimers/blob/4d1327cea6fbb6580318b13d42098aed9a0d95cd/model4/build_submission_from_adapter.py)
+- **LoRA/QLoRA.** We tested adapter tuning to preserve quality in the quantized submission. Several adapter-tuned submissions hit the 20-minute evaluation limit, and fine-tuning added iteration time. The final pipeline calibrates the base model directly.
+- **Static FP8 W8A8.** We selected calibration-only W8A8 after reviewing the hackathon’s quantization guidance and vLLM hardware support. DACON used vLLM 0.14.1 on an NVIDIA L4, an Ada GPU with native FP8 support. [Evaluation environment](https://dacon.io/en/competitions/official/236673/overview/evaluation) · [DACON organizer FAQ](https://dacon.io/competitions/official/236673/talkboard/416308) · [vLLM FP8 documentation](https://docs.vllm.ai/en/v0.14.1/features/quantization/fp8/)
 
-**Selection evidence and matched AutoRound/LoRA/QLoRA results** [TODO: fill in from competition log/notes]
+### Selected DACON submissions
 
-Calibration includes general dialogue, math, code, and Spanish prompts so that activation scales are estimated across multiple input domains.
+| Submission | Configuration | Public score | Server runtime or outcome |
+| --- | --- | ---: | --- |
+| `14200` | AutoRound export | — | vLLM configuration validation error |
+| `18504` | Weight-only AutoRound | 0.58321 | 10m 43s |
+| `20189` | SFT with LoRA + AutoRound | 0.26777 | 10m 27s |
+| `19404` | QLoRA + AutoRound | — | 20-minute timeout |
+| `21284` | W8A8 with general, math, and code calibration | 0.60164 | 10m 20s |
+| `21783` | W8A8 with 14 Spanish examples | 0.51329 | 12m 32s |
+| `21582` | Final static FP8 W8A8 with seven Spanish examples | **0.63171** | **9m 26s** |
 
-| Domain | Training dataset | Target examples |
+Public scores are composite competition metrics. Server runtime includes loading, inference, and result processing. These submissions compare full configurations, so attributing a gain to one change would require a matched ablation. [DACON evaluation protocol](https://dacon.io/en/competitions/official/236673/overview/evaluation)
+
+### Calibration mixture
+
+The EXAONE 4.0 technical report describes Spanish instruction data used in post-training. We used it to guide a small Spanish allocation and evaluated candidate Hugging Face datasets through competition submissions. The final 256-example mix reserves seven slots for Spanish. [EXAONE 4.0 technical report, §2.4](https://arxiv.org/html/2507.11407v1#S2.SS4)
+
+| Domain | Training dataset | Calibration examples |
 | --- | --- | ---: |
 | General | `LGAI-EXAONE/MANTA-1M` | 95 |
 | Math | `gsm8k` (`main`) | 77 |
@@ -20,10 +36,7 @@ Calibration includes general dialogue, math, code, and Spanish prompts so that a
 | Spanish | `FreedomIntelligence/sharegpt-spanish` | 7 |
 | **Total** | | **256** |
 
-The pipeline applies the EXAONE chat template, filters sequences above the default limit of 1,536 tokens, deduplicates normalized text within each domain, and uses fixed seeds for sampling and shuffling. General sampling favors examples containing Hangul and longer sequences. `TEACHER_FORCING_RATIO=0.0` keeps math, code, and Spanish examples prompt-only.
-
-- **Rationale for allocating seven Spanish examples** [TODO: fill in from competition log/notes]
-- **Post-filter sample counts and dataset revisions for the submitted run** [TODO: fill in from competition log/notes]
+The pipeline applies the EXAONE chat template, filters sequences above the default limit of 1,536 tokens, deduplicates normalized text within each domain, and uses fixed seeds for sampling and shuffling. General sampling favors examples containing Hangul and longer sequences. `TEACHER_FORCING_RATIO=0.0` keeps math, code, and Spanish examples prompt-only. Dataset revisions are resolved at load time.
 
 ## Verification & Hardware Scope
 
